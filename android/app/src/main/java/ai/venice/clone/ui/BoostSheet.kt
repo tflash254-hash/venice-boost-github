@@ -32,8 +32,7 @@ fun BoostSheet(url: String, onDismiss: () -> Unit) {
                     scope.launch {
                         result = runCatching { Api.boost(topic) }
                             .fold(
-                                { "Queued at ${it.hour}:00
-Hook: ${it.hooks.first()}" },
+                                { "Queued at ${it.hour}:00\nHook: ${it.hooks.first()}" },
                                 { "Failed: ${it.message}" }
                             )
                         busy = false
