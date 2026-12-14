@@ -9,13 +9,14 @@
       box-shadow:0 4px 14px rgba(0,0,0,.45);letter-spacing:.2px}`;
   document.head.appendChild(css);
 
-  const seen = new WeakSet();
+  let rafPending = false;
   function tag() {
-    document.querySelectorAll('[data-e2e="recommend-list-item-container"], article').forEach(el => {
-      if (seen.has(el) || el.querySelector('.vb-btn')) return;
-      seen.add(el);
-      const cs = getComputedStyle(el);
-      if (cs.position === 'static') el.style.position = 'relative';
+    rafPending = false;
+    const nodes = document.querySelectorAll('[data-e2e="recommend-list-item-container"]:not([data-vb]), article:not([data-vb])');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      el.setAttribute('data-vb', '1');
+      if (!el.style.position) el.style.position = 'relative';
       const b = document.createElement('button');
       b.className = 'vb-btn';
       b.textContent = 'Boost';
@@ -25,10 +26,17 @@
         BoostBridge.onBoost(a ? a.href : location.href);
       };
       el.appendChild(b);
-    });
+    }
   }
 
-  new MutationObserver(tag).observe(document.body, { childList: true, subtree: true });
-  setInterval(tag, 1200);
+  function scheduleTag() {
+    if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(tag);
+    }
+  }
+
+  new MutationObserver(scheduleTag).observe(document.body, { childList: true, subtree: true });
+  setInterval(scheduleTag, 2500);
   tag();
 })();

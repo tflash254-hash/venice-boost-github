@@ -22,7 +22,8 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
-        WebView.setWebContentsDebuggingEnabled(true)
+        ai.venice.clone.net.Api.init(applicationContext)
+        WebView.setWebContentsDebuggingEnabled(false)
         setContent {
             VeniceTheme {
                 Scaffold(bottomBar = {
@@ -51,13 +52,19 @@ class MainActivity : ComponentActivity() {
 fun configureTikTokWebView(
     webView: WebView,
     onBoost: (String) -> Unit,
-    onUrlChanged: (String) -> Unit = {}
+    onUrlChanged: (String) -> Unit = {},
+    onProgress: (Int) -> Unit = {}
 ) {
+    webView.setLayerType(android.view.View.LAYER_TYPE_HARDWARE, null)
     webView.settings.apply {
         javaScriptEnabled = true
         domStorageEnabled = true
         databaseEnabled = true
         mediaPlaybackRequiresUserGesture = false
+        useWideViewPort = true
+        loadWithOverviewMode = true
+        cacheMode = WebSettings.LOAD_DEFAULT
+        offscreenPreRaster = true
         javaScriptCanOpenWindowsAutomatically = true
         setSupportMultipleWindows(false)
         mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
@@ -70,6 +77,11 @@ fun configureTikTokWebView(
         setAcceptThirdPartyCookies(webView, true)
     }
     webView.addJavascriptInterface(Bridge(onBoost), "BoostBridge")
+    webView.webChromeClient = object : WebChromeClient() {
+        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+            onProgress(newProgress)
+        }
+    }
     webView.webViewClient = object : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url.toString()
@@ -97,6 +109,7 @@ fun configureTikTokWebView(
 fun FeedWebView(onBoost: (String) -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
     var currentUrl by remember { mutableStateOf("https://www.tiktok.com/login") }
+    var progress by remember { mutableStateOf(0) }
 
     Column(Modifier.fillMaxSize()) {
         Surface(tonalElevation = 3.dp) {
@@ -125,6 +138,13 @@ fun FeedWebView(onBoost: (String) -> Unit) {
             }
         }
 
+        if (progress in 1..99) {
+            LinearProgressIndicator(
+                progress = { progress / 100f },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
         AndroidView(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             factory = { ctx ->
@@ -132,7 +152,8 @@ fun FeedWebView(onBoost: (String) -> Unit) {
                     configureTikTokWebView(
                         webView = this,
                         onBoost = onBoost,
-                        onUrlChanged = { currentUrl = it }
+                        onUrlChanged = { currentUrl = it },
+                        onProgress = { progress = it }
                     )
                     loadUrl(currentUrl)
                     web = this
