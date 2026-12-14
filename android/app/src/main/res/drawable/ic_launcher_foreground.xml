@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Cyan offset accent for V + E -->
+    <path
+        android:fillColor="#25F4EE"
+        android:pathData="M24,35 L33,35 L40.5,60 L48,35 L57,35 L45,73 L36,73 Z"/>
+    <path
+        android:fillColor="#25F4EE"
+        android:pathData="M60,35 L83,35 L83,42.5 L68.5,42.5 L68.5,50 L80.5,50 L80.5,57.5 L68.5,57.5 L68.5,65.5 L83.5,65.5 L83.5,73 L60,73 Z"/>
+
+    <!-- Magenta offset accent for V + E -->
+    <path
+        android:fillColor="#FE2C55"
+        android:pathData="M27,37 L36,37 L43.5,62 L51,37 L60,37 L48,75 L39,75 Z"/>
+    <path
+        android:fillColor="#FE2C55"
+        android:pathData="M63,37 L86,37 L86,44.5 L71.5,44.5 L71.5,52 L83.5,52 L83.5,59.5 L71.5,59.5 L71.5,67.5 L86.5,67.5 L86.5,75 L63,75 Z"/>
+
+    <!-- Crisp White Main VE Monogram -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M25.5,36 L34.5,36 L42,61 L49.5,36 L58.5,36 L46.5,74 L37.5,74 Z"/>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61.5,36 L84.5,36 L84.5,43.5 L70,43.5 L70,51 L82,51 L82,58.5 L70,58.5 L70,66.5 L85,66.5 L85,74 L61.5,74 Z"/>
+</vector>

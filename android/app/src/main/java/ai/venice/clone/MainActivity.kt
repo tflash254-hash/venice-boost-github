@@ -8,7 +8,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import ai.venice.clone.ui.*
 
@@ -30,7 +32,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }) { pad ->
                     Box(Modifier.padding(pad)) {
-                        if (tab == 0) FeedWebView { pendingUrl = it } else Dashboard()
+                        if (tab == 0) {
+                            FeedWebView(onBoost = { pendingUrl = it })
+                        } else {
+                            Dashboard(onBoost = { pendingUrl = it })
+                        }
                     }
                 }
                 pendingUrl?.let { url ->
@@ -42,34 +48,97 @@ class MainActivity : ComponentActivity() {
 }
 
 @SuppressLint("SetJavaScriptEnabled")
+fun configureTikTokWebView(
+    webView: WebView,
+    onBoost: (String) -> Unit,
+    onUrlChanged: (String) -> Unit = {}
+) {
+    webView.settings.apply {
+        javaScriptEnabled = true
+        domStorageEnabled = true
+        databaseEnabled = true
+        mediaPlaybackRequiresUserGesture = false
+        javaScriptCanOpenWindowsAutomatically = true
+        setSupportMultipleWindows(false)
+        mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        userAgentString = userAgentString
+            .replace("; wv", "")
+            .replace(Regex("Version/[0-9.]+ ?"), "")
+    }
+    CookieManager.getInstance().apply {
+        setAcceptCookie(true)
+        setAcceptThirdPartyCookies(webView, true)
+    }
+    webView.addJavascriptInterface(Bridge(onBoost), "BoostBridge")
+    webView.webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val url = request.url.toString()
+            if (url.startsWith("http://") || url.startsWith("https://")) {
+                return false
+            }
+            // Block intent://, snssdk*://, tiktok:// deep-link redirects that cause ERR_UNKNOWN_URL_SCHEME
+            return true
+        }
+
+        override fun onPageFinished(v: WebView, url: String) {
+            onUrlChanged(url)
+            CookieManager.getInstance().flush()
+            runCatching {
+                v.evaluateJavascript(
+                    v.context.assets.open("inject.js").bufferedReader().readText(),
+                    null
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun FeedWebView(onBoost: (String) -> Unit) {
     var web by remember { mutableStateOf<WebView?>(null) }
+    var currentUrl by remember { mutableStateOf("https://www.tiktok.com/login") }
 
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { ctx ->
-            WebView(ctx).apply {
-                settings.apply {
-                    javaScriptEnabled = true
-                    domStorageEnabled = true
-                    databaseEnabled = true
-                    mediaPlaybackRequiresUserGesture = false
-                    userAgentString = userAgentString.replace("; wv", "")
-                }
-                CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                addJavascriptInterface(Bridge(onBoost), "BoostBridge")
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(v: WebView, url: String) {
-                        v.evaluateJavascript(
-                            ctx.assets.open("inject.js").bufferedReader().readText(), null
-                        )
-                    }
-                }
-                loadUrl("https://www.tiktok.com/foryou")
-                web = this
+    Column(Modifier.fillMaxSize()) {
+        Surface(tonalElevation = 3.dp) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalButton(
+                    onClick = { web?.loadUrl("https://www.tiktok.com/login") },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) { Text("Connect / Login") }
+                OutlinedButton(
+                    onClick = { web?.loadUrl("https://www.tiktok.com/foryou") },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) { Text("For You") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { web?.reload() }) { Text("Refresh") }
+                TextButton(onClick = {
+                    val w = web
+                    if (w != null && w.canGoBack()) w.goBack()
+                    else w?.loadUrl("https://www.tiktok.com/foryou")
+                }) { Text("Close") }
             }
         }
-    )
+
+        AndroidView(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            factory = { ctx ->
+                WebView(ctx).apply {
+                    configureTikTokWebView(
+                        webView = this,
+                        onBoost = onBoost,
+                        onUrlChanged = { currentUrl = it }
+                    )
+                    loadUrl(currentUrl)
+                    web = this
+                }
+            }
+        )
+    }
     DisposableEffect(Unit) { onDispose { web?.destroy() } }
 }

@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
     <application
         android:label="Venice"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:hardwareAccelerated="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.Venice">
